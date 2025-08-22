@@ -1,0 +1,37 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: spark-scala-job
+  namespace: spark-app-test
+spec:
+  template:
+    spec:
+      serviceAccountName: spark-sa   
+      containers:
+      - name: spark-scala
+        image: 891376921217.dkr.ecr.us-east-1.amazonaws.com/spark-app-test2/demo-test:latest
+        command: ["/opt/bitnami/spark/bin/spark-submit"]
+        args:
+          [
+            "--master", "k8s://https://0503A10B2E2E51644A2804C29C3A77EC.gr7.us-east-1.eks.amazonaws.com",
+            "--deploy-mode", "cluster",
+            "--name", "spark-scala-job",
+            "--class", "StudentFilterApp",
+            "--conf", "spark.kubernetes.container.image=891376921217.dkr.ecr.us-east-1.amazonaws.com/spark-app-test2/demo-test:latest",
+            "--conf", "spark.kubernetes.namespace=spark-app-test",
+            "--conf", "spark.kubernetes.authenticate.driver.serviceAccountName=spark-sa",   
+            "--conf", "spark.kubernetes.authenticate.executor.serviceAccountName=spark-sa",
+            "--conf", "spark.jars.ivy=/tmp/.ivy2",
+            "--conf", "spark.driver.extraJavaOptions=-Djava.security.auth.login.config=disabled",
+            "--conf", "spark.kubernetes.authenticate.enable=false",
+            "--conf", "spark.kubernetes.driver.annotation.sparkoperator.kubernetes.io/kerberos.enabled=false",
+            "local:///opt/bitnami/spark/app/SparkS3CSVFilter-assembly-0.1.jar",
+            "test-quantexa-poc/input/students.csv",
+            "test-quantexa-poc/output/studentsfiltered2"
+          ]
+        env:
+        - name: HOME
+          value: /tmp
+        - name: SPARK_JARS_IVY
+          value: /tmp/.ivy2
+      restartPolicy: Never
